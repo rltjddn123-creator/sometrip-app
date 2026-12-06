@@ -65,7 +65,7 @@ export async function showAccess(ctx,existing) {
     el('p',{className:'signin-intro'},existing?'잠금 비밀번호를 입력해 썸트립 운영을 이어가세요.':'참가자 정보와 사진을 안전하게 보관할 잠금 비밀번호를 정해 주세요.'),form,
     existing?btn('복구 코드로 비밀번호 재설정',()=>recover(ctx),'text-button'):null,
     el('div',{className:'alt-actions'},existing?null:btn([icon('phone'),'다른 기기에서 쓰던 내용 불러오기'],()=>cloudLogin(ctx,true),'secondary'),btn([icon('down'),'암호화 백업 불러오기'],()=>importBackup(ctx,existing),'text-button'))));
-  const footer=el('footer',{className:'access-foot'},el('span',{},icon('shield'),'기기 내 암호화',el('span',{'aria-hidden':'true'},'·'),el('span',{className:'offline-status'},ctx.offline()?'오프라인 사용 가능':'오프라인 준비 중')),btn('버전 '+VERSION,()=>versionModal(ctx),'text-button'));
+  const footer=el('footer',{className:'access-foot'},el('span',{},icon('shield'),'기기 내 암호화',el('span',{'aria-hidden':'true'},'·'),el('span',{className:'offline-status'},ctx.offline()?'오프라인 사용 가능':'오프라인 준비 중')),el('span',{},btn('버전 '+VERSION,()=>versionModal(ctx),'text-button'),btn([icon('down'),'업데이트'],ctx.update,'text-button')));
   ctx.mount.replaceChildren(el('div',{className:'access-page'},el('header',{className:'access-head'},brand(),btn([icon('help'),'사용 안내'],()=>help(ctx),'text-button')),el('main',{className:'access-card'},intro,signin),footer));
 }
 const section=(title,...children)=>el('section',{className:'card settings-card'},el('h3',{},title),...children);

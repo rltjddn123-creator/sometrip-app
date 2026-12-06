@@ -154,7 +154,8 @@ window.addEventListener('popstate',()=>{
 });
 let registration;
 async function update(){
- if(!registration)return toast('HTTPS로 접속하고 인터넷 연결을 확인해 주세요.');
+ // Claude artifacts serve each version at its own address, so only reopening the app picks up a new one.
+ if(!registration)return toast(window.top!==window?'앱을 완전히 껐다 다시 켜면 최신 버전이 적용됩니다.':'HTTPS로 접속하고 인터넷 연결을 확인해 주세요.');
  try{await registration.update();if(registration.waiting){registration.waiting.postMessage('activate');return;}
  if(!registration.installing)toast('현재 최신 버전입니다.');else toast('새 버전을 내려받고 있습니다.');}
  catch{toast('업데이트를 확인할 수 없어요. 인터넷 연결을 확인해 주세요.');}
