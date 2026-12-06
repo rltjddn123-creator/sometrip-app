@@ -1,4 +1,4 @@
-import {el,btn,field,select,uid,displayAge,icon} from './ui.js';
+import {el,btn,field,select,uid,displayAge,icon,download} from './ui.js';
 import {readResponses,mergeResponses,readPhotos,mergePhotos,normalizePhone,phoneParts,shrinkPhoto} from './imports.js';
 import {setPair} from './matching.js';
 
@@ -253,6 +253,10 @@ function photoManager(ctx,id,onChange) {
         }catch(err){ctx.toast(err.message);}
       }});
       const tools=el('div',{className:'p-photo-tools'});
+      const name=`${title}_${index+1}${photo.kind==='증빙'?'_증빙':''}.jpg`.replace(/[\\/:*?"<>|]/g,'');
+      // The page's CSP blocks fetch() on data: URLs, so decode the stored JPEG directly.
+      const jpeg=()=>new Blob([Uint8Array.from(atob(photo.data.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/jpeg'});
+      tools.append(btn('다운로드',async()=>{try{await download(jpeg(),name);ctx.toast('사진을 저장했어요.');}catch(err){ctx.toast(err.message||'사진을 저장하지 못했어요.');}}));
       if(photo.kind!=='증빙' && rep?.id!==photo.id)tools.append(btn('대표 지정',()=>edit(s=>reorderPhotos(s,id,photo.id,'first'),'대표 사진을 바꿨습니다.')));
       if(index>0)tools.append(btn('앞으로',()=>edit(s=>reorderPhotos(s,id,photo.id,'left'))));
       if(index<photos.length-1)tools.append(btn('뒤로',()=>edit(s=>reorderPhotos(s,id,photo.id,'right'))));

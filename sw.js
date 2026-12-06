@@ -1,5 +1,5 @@
 const prefix='somtrip-shell-'+encodeURIComponent(new URL('./',self.location).pathname)+'-';
-const cacheName=prefix+'suggest-120';
+const cacheName=prefix+'photo-dl-121';
 const entries=["access.js", "app.js", "assets/icon-192.png", "assets/icon-512.png", "assets/pension.jpg", "config.js", "imports.js", "index.html", "learn.js", "manifest.webmanifest", "match-engine.js", "matching.css", "matching.js", "organizer.js", "people.css", "people.js", "styles.css", "suggest.js", "sync.js", "ui.js", "vault.js", "vendor/jszip.min.js", "vendor/xlsx.full.min.js", "version.js"];
 const absolute=entries.map(p=>new URL(p,self.registration.scope).href);
 const assets=new Set(absolute);
