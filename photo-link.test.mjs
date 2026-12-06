@@ -24,3 +24,7 @@ if (zipPath) {
   assert.equal(linked.length, entries.length, (entries.length - linked.length) + '장 미분류');
   console.log('ok: ZIP 사진', linked.length, '/', entries.length, '장 연결');
 }
+// "사시는 곳은? (주 활동지역, 또는 직장)" 질문이 거주 지역으로 읽혀야 합니다.
+const noRegion = people2.filter(p => !p.region).map(p => p.name);
+assert.ok(noRegion.length < people2.length / 10, '거주 지역이 비어 있는 참가자: ' + noRegion.join(', '));
+console.log('ok: 거주 지역', people2.length - noRegion.length, '/', people2.length, '명, 예:', people2[0].name, '→', people2[0].region);
