@@ -160,7 +160,8 @@ async function update(){
  catch{toast('업데이트를 확인할 수 없어요. 인터넷 연결을 확인해 주세요.');}
 }
 async function setupWorker(){
- if(!('serviceWorker' in navigator))return;
+ // Embedded views (Claude artifacts) refuse service workers.
+ if(window.top!==window||!('serviceWorker' in navigator))return;
  let hadController=Boolean(navigator.serviceWorker.controller);
  navigator.serviceWorker.addEventListener('controllerchange',()=>{
    if(hadController){pendingUpdate=true;if(unlocked||dialogs.length||document.querySelector('input:focus'))toast('업데이트를 받았습니다. 다음 잠금 또는 실행 때 적용합니다.');else location.reload();}

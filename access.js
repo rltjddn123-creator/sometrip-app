@@ -76,7 +76,7 @@ export async function renderSettings(ctx){
   root.append(section('잠금과 복구',action('지금 잠그기',ctx.lock,'5분 동안 사용하지 않거나 앱을 2분 넘게 벗어나면 자동 잠금'),action('복구 코드 보기',async()=>showRecovery(ctx,await vault.recoveryCode())),action('비밀번호 바꾸기',()=>{
     const old=passwordField('현재 비밀번호'),pw=newPasswords();
     ctx.modal('비밀번호 바꾸기',taskForm([old.node,...pw.nodes],'변경 사항 저장',async()=>{await sync.changePassword(old.input.value,pw.read());ctx.close();ctx.toast('잠금 비밀번호를 바꿨습니다.');}));
-  })),section('암호화 백업',el('p',{className:'muted'},'마지막 백업 · '+(stamp?new Date(stamp).toLocaleString('ko-KR'):'아직 없음')),action('백업 내보내기',async()=>{const data=await vault.exportBackup();download(data,'썸트립-암호화백업-'+new Date().toLocaleDateString('sv-SE')+'.zip');ctx.refresh();ctx.toast('암호화 백업 파일을 만들었습니다.');}),action('백업 불러오기',()=>importBackup(ctx,true))),
+  })),section('암호화 백업',el('p',{className:'muted'},'마지막 백업 · '+(stamp?new Date(stamp).toLocaleString('ko-KR'):'아직 없음')),action('백업 내보내기',async()=>{const data=await vault.exportBackup();await download(data,'썸트립-암호화백업-'+new Date().toLocaleDateString('sv-SE')+'.zip');ctx.refresh();ctx.toast('암호화 백업 파일을 만들었습니다.');}),action('백업 불러오기',()=>importBackup(ctx,true))),
     section('기기 간 동기화',el('p',{className:'sync-detail muted'},ctx.syncStatus()),active?action('지금 동기화',()=>sync.run()):action('동기화 켜기',()=>cloudLogin(ctx)),active?action('이 기기에서 동기화 끄기',async()=>{if(await ctx.confirm('이 기기에서 동기화를 끌까요?')){await sync.disable();ctx.refresh();}}):null,active?action('다시 로그인',()=>cloudLogin(ctx)):null),
     section('앱 관리',action('최신 버전으로 업데이트',ctx.update),action('버전·업데이트 내역',()=>versionModal(ctx),'현재 버전 '+VERSION),action('설치 및 사용 안내',()=>help(ctx))),
     section('전체 데이터 삭제',action('전체 데이터 삭제',async()=>{

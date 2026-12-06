@@ -137,10 +137,34 @@ export class Vault {
         q.result.createObjectStore('meta');
         q.result.createObjectStore('records',{keyPath:'rid'});
       };
-      q.onsuccess = () => resolve(q.result);
+      q.onsuccess = () => resolve(this.adoptLegacy(q.result));
       q.onerror = () => { this.dbPromise = null; reject(q.error); };
     });
     return this.dbPromise;
+  }
+  // Claude artifacts used to serve each version from /_f/<version>/, so every update opened an empty vault.
+  // Copy the fullest of those old per-version vaults into the stable one once.
+  async adoptLegacy(db) {
+    // The flag stops "전체 삭제" from bringing the old copy back.
+    const flag=this.dbName+':legacy-checked';
+    if (!this.legacyPrefix || localStorage.getItem(flag) || await request(db.transaction('meta').objectStore('meta').getKey('vault')) || !indexedDB.databases) return db;
+    let best=null;
+    for (const {name} of await indexedDB.databases().catch(() => [])) {
+      if (!name?.startsWith(this.legacyPrefix) || name === this.dbName) continue;
+      const old = await new Promise(resolve => { const q=indexedDB.open(name); q.onsuccess=()=>resolve(q.result); q.onerror=()=>resolve(null); q.onupgradeneeded=()=>q.transaction.abort(); });
+      if (!old?.objectStoreNames.contains('meta')) { old?.close(); continue; }
+      const tx = old.transaction(['meta','records']);
+      const [meta,records] = await Promise.all([request(tx.objectStore('meta').get('vault')), request(tx.objectStore('records').getAll())]);
+      old.close();
+      if (meta && (!best || records.length > best.records.length)) best={meta,records};
+    }
+    if (!best) { localStorage.setItem(flag,'1'); return db; }
+    const tx = db.transaction(['meta','records'],'readwrite'), completed = done(tx);
+    for (const row of best.records) tx.objectStore('records').put(row);
+    tx.objectStore('meta').put(best.meta,'vault');
+    await completed;
+    localStorage.setItem(flag,'1');
+    return db;
   }
   serial(action) {
     const epoch = this.epoch;
@@ -420,4 +444,6 @@ function compareTime(a,b) {
   const padded=s=>s.slice(0,19)+s.slice(19,-1).replace('.','').padEnd(9,'0');
   return padded(a).localeCompare(padded(b));
 }
-export const vault=new Vault('somtrip-operator-v1/'+new URL('.',import.meta.url).pathname);
+const appPath=new URL('.',import.meta.url).pathname, versionless=appPath.replace(/\/_f\/[^/]+\/$/,'/');
+export const vault=new Vault('somtrip-operator-v1/'+versionless);
+if (versionless!==appPath) vault.legacyPrefix='somtrip-operator-v1/'+versionless+'_f/';

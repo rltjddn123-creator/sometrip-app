@@ -67,7 +67,14 @@ export function icon(name) {
   for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'})) n.setAttribute(k,v);
   const p=document.createElementNS(n.namespaceURI,'path'); p.setAttribute('d',paths[name] || paths.heart); n.append(p);return n;
 }
-export function download(blob, filename) {
+export async function download(blob, filename) {
+  // Inside a Claude artifact, page downloads are blocked; the platform's save dialog is used instead.
+  const saver = globalThis.claude?.use ? await globalThis.claude.use('downloads') : null;
+  if (saver) {
+    try { await saver.save({filename, data:blob}); }
+    catch (e) { throw Error(e?.code==='declined' ? '저장을 취소했어요.' : '이 화면에서는 파일을 저장할 수 없어요.'); }
+    return;
+  }
   const url=URL.createObjectURL(blob), a=el('a',{href:url,download:filename});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }

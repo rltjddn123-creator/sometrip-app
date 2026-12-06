@@ -108,6 +108,8 @@ export async function readResponses(file) {
   if (!sheet || !sheet['!ref']) throw Error('첫 시트가 비어 있습니다.');
   const bounds = xlsx.utils.decode_range(sheet['!ref']);
   if ((bounds.e.r-bounds.s.r+1)*(bounds.e.c-bounds.s.c+1)>4000000) throw Error('첫 시트의 빈 행과 열을 정리한 후 다시 시도해 주세요.');
+  // Naver Form shows uploads as "Link"; the real file URL is the cell's hyperlink.
+  for (const [ref,cell] of Object.entries(sheet)) if (ref[0]!=='!' && cell?.l?.Target) { cell.v=cell.w=cell.l.Target; cell.t='s'; }
   const rowOptions={header:1,defval:'',blankrows:false,UTC:true};
   const rows = xlsx.utils.sheet_to_json(sheet,{...rowOptions,raw:false});
   const rawRows = xlsx.utils.sheet_to_json(sheet,{...rowOptions,raw:true});
@@ -154,18 +156,23 @@ export function mergeResponses(state,people,event) {
 
 const basename = name => norm(name).split(/[\\/]/).pop() || '';
 const picture = /\.(?:jpe?g|png|gif|webp|bmp|avif|jfif)$/i;
-export function matchPhoto(filename,people) {
+// Naver Form's attachment ZIP keeps the uploaders' original names but stamps each file with the response's submit time.
+const appliedTime = p => { const m=norm(p.applied).match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):(\d\d)/); return m?Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6]):NaN; };
+export function matchPhoto(filename,people,time=null) {
   const name=compact(basename(filename));
   const exact=people.filter(p=>p.answers.some(({answer})=>norm(answer).split(/[\n;,|]/).some(part=>{
     let item=part.trim().replace(/^(?:첨부\s?파일(?:명)?|업로드\s?파일(?:명)?|파일명)\s*[:：]\s*/,'').replace(/\s*\(\s*[\d,.]+\s*(?:[kmg]?b|bytes?)\s*\)\s*$/i,'');
     if(/^https?:\/\//i.test(item)){
-      try{item=decodeURIComponent(new URL(item).pathname);}catch{return false;}
+      try{const url=new URL(item);return [decodeURIComponent(url.pathname),...url.searchParams.values()].some(v=>compact(basename(v))===name);}catch{return false;}
     }
     return compact(basename(item))===name;
   })));
   if(exact.length) return exact.length===1?exact[0].id:null;
   const named=people.filter(p=>compact(p.name) && name.includes(compact(p.name)));
-  return named.length===1?named[0].id:null;
+  if(named.length) return named.length===1?named[0].id:null;
+  if(time==null) return null;
+  const timed=people.filter(p=>Math.abs(appliedTime(p)-time)<=3000);
+  return timed.length===1?timed[0].id:null;
 }
 export async function shrinkPhoto(blob) {
   if (!blob.size || blob.size>40*1024*1024) throw Error('사진 한 장은 40MB 이하로 선택해 주세요.');
@@ -191,11 +198,11 @@ export async function shrinkPhoto(blob) {
 
 export async function readPhotos(files,progress=()=>{}) {
   const images=[],failed=[];
-  const read=async (filename,getBlob)=>{
+  const read=async (filename,getBlob,time)=>{
     progress(filename);
     try {
       const data=await shrinkPhoto(await getBlob());
-      images.push({id:crypto.randomUUID(),filename:basename(filename),kind:/증명|증빙|사원증|명함|재직|신분증/.test(filename)?'증빙':'프로필',data});
+      images.push({id:crypto.randomUUID(),filename:basename(filename),kind:/증명|증빙|사원증|명함|재직|신분증/.test(filename)?'증빙':'프로필',data,time});
     } catch (err) { failed.push(basename(filename)+' · '+err.message); }
   };
   for(const file of files) {
@@ -205,9 +212,9 @@ export async function readPhotos(files,progress=()=>{}) {
       if (entries.length>1000 || entries.reduce((sum,e)=>sum+(e._data?.uncompressedSize||0),0)>1024**3) throw Error('사진 ZIP을 여러 개로 나눠 주세요.');
       for(const entry of entries) {
         if(entry._data?.uncompressedSize>40*1024*1024) {failed.push(basename(entry.name)+' · 40MB 초과');continue;}
-        await read(entry.name,()=>entry.async('blob'));
+        await read(entry.name,()=>entry.async('blob'),entry.date?.getTime());
       }
-    } else if(picture.test(file.name)||file.type.startsWith('image/')) await read(file.name,()=>file);
+    } else if(picture.test(file.name)||file.type.startsWith('image/')) await read(file.name,()=>file,file.lastModified-new Date(file.lastModified).getTimezoneOffset()*60000);
     else failed.push(file.name+' · 지원하는 사진 형식을 확인해 주세요.');
   }
   return {images,failed};
@@ -216,10 +223,11 @@ export async function readPhotos(files,progress=()=>{}) {
 export function mergePhotos(state,images,personId=null) {
   let assigned=0;
   for (const image of images) {
-    const owner=personId || matchPhoto(image.filename,state.people);
+    const {time,...photo}=image;
+    const owner=personId || matchPhoto(image.filename,state.people,time);
     const valid=state.people.some(p=>p.id===owner)?owner:null;
     const order=state.photos.reduce((last,f)=>f.personId===valid?Math.max(last,f.order||0):last,-1)+1;
-    state.photos.push({...image,personId:valid,order});
+    state.photos.push({...photo,personId:valid,order});
     if(valid) assigned++;
   }
   return {assigned,unassigned:images.length-assigned};

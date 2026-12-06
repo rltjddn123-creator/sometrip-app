@@ -261,7 +261,7 @@ function results(ctx){
         const title=group.selectedOptions[0]?.textContent || '모든 기수';
         const blob=await resultPng(rows,photos,title);
         if(!b.isConnected) return;
-        download(blob,`썸트립_결과표_${title.replace(/[\\/:*?"<>|]/g,'')}_${new Date().toISOString().slice(0,10)}.png`);ctx.toast('결과표 이미지를 저장했어요.');
+        await download(blob,`썸트립_결과표_${title.replace(/[\\/:*?"<>|]/g,'')}_${new Date().toISOString().slice(0,10)}.png`);ctx.toast('결과표 이미지를 저장했어요.');
       }catch{ctx.toast('이미지를 만들지 못했어요. 기수를 선택해 다시 시도하세요.');}
       finally{b.disabled=false;}
     },'primary','down')));
