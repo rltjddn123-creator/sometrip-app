@@ -74,3 +74,10 @@
 }
 .mt-learn { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem; border-top:1px solid var(--line); margin-top:1rem; padding-top:1rem }
 .mt-learn .mt-hint { flex:1 1 16rem; margin:0 }
+/* 다른 상대 추천 */
+.mt-alt,.mt-flow { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem }
+.mt-alt-rank,.mt-flow-label { font-size:.78rem; color:var(--muted); margin-right:.2rem }
+.mt-alt .mt-alt-next { border-color:var(--pink); color:var(--pink) }
+.mt-alt button:disabled { opacity:.45; cursor:default }
+.mt-flow { border-top:1px dashed var(--line); padding-top:.5rem }
+.mt-flow-on { color:var(--pink); font-weight:700 }

@@ -2,7 +2,7 @@ import {el,btn,field,select,uid,displayAge,icon} from './ui.js';
 import {readResponses,mergeResponses,readPhotos,mergePhotos,normalizePhone,phoneParts,shrinkPhoto} from './imports.js';
 import {setPair} from './matching.js';
 
-const statuses=['미정','후보','보류','제외'];
+const statuses=['미정','후보','보류','제외','철회'];
 const defaults=()=>({query:'',sort:'지원일',age:'',group:'',marital:false,status:'',expanded:false});
 let activeTab='', filters=defaults(), selected=new Set();
 export function resetPeople(){activeTab='';filters=defaults();selected.clear();}

@@ -1,6 +1,7 @@
 import {el, btn, field, select, displayAge, icon, uid, download} from './ui.js';
 import {criteria, defaultWeights, profile, evaluate, optimalPairs} from './match-engine.js';
 import {learnWeights, MIN_PAIRS} from './learn.js';
+import {partnerRanking, alternativeCard} from './suggest.js';
 
 const freshOptions = () => ({event:'유료', group:'', candidates:false, unpaired:true, person:'', resultGroup:'', weights:{...defaultWeights}});
 let options = freshOptions();
@@ -211,7 +212,13 @@ function recommend(ctx){
       action('추천대로 모두 확정',()=>confirmSuggestions(ctx,entries),'primary')),el('p',{className:'mt-hint'},
         `여성 ${women.length}명과 남성 ${men.length}명의 ${women.length*men.length}개 조합 중 점수 합계가 가장 높은 짝이에요. 답변이 없는 항목은 50점으로 계산해요.`));
     const photos=photosOf(ctx.state);
+    // 여성 쪽에만 '다른 상대 추천'을 붙여요. 남성 쪽도 같은 alternativeCard로 붙일 수 있어요.
+    const ui={personButton,reasons,photos,heart:()=>icon('heart'),confirmPair:entry=>confirmSuggestions(ctx,[entry]),finalize:(s,w,m)=>setPair(s,w.id,m.id)};
     for(const entry of entries){
+      if(entry.w.gender==='여'){
+        panel.append(alternativeCard(ctx,{focus:entry.w,initial:entry.m,ranking:partnerRanking(ctx.state,entry.w,men,options.weights,eligiblePair),ui}));
+        continue;
+      }
       const {w,m,result}=entry;
       panel.append(el('article',{className:'mt-suggestion'},el('div',{className:'mt-suggest-head'},
         personButton(ctx,w,photos),el('span',{className:'mt-link'},icon('heart')),personButton(ctx,m,photos),el('b',{className:'mt-score'},result.score,el('small',{},'점'))),

@@ -8,7 +8,7 @@ import {renderNotes,renderLedger,resetOrganizer} from './organizer.js';
 import {VERSION} from './version.js';
 
 const mount=document.getElementById('app'), toastBox=document.getElementById('status-toast');
-const initialize=()=>({people:[],photos:[],groups:[],pairs:[],notes:[],ledger:[]});
+const initialize=()=>({people:[],photos:[],groups:[],pairs:[],notes:[],ledger:[],proposals:[]});
 const normalize=data=>({...initialize(),...data});
 let state=initialize(), unlocked=false, tab='all', content=null, queue=Promise.resolve(), lockQueue=Promise.resolve(), generation=0;
 let lastActivity=Date.now(),leftAt=0, idleTimer, undoStack=[],redoStack=[], toastTimer,backPressed=0, pendingUpdate=false;
