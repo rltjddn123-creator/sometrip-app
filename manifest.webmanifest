@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "썸트립 관리 시스템",
+  "short_name": "썸트립",
+  "description": "펜션 소개팅 행사 운영자용 암호화 보관함",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f3",
+  "theme_color": "#d6336c",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
