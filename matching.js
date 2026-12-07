@@ -189,6 +189,7 @@ async function confirmSuggestions(ctx,entries){
     for(const {w,m} of fresh) setPair(s,w.id,m.id);
   },`${fresh.length}쌍을 확정했어요.`);
 }
+export const shareButtons=(ctx,people)=>el('div',{className:'mt-actions'},people.map(p=>btn(p.name+' 소개 이미지',()=>shareProfile(ctx,p),'mt-small')));
 function rankings(ctx,women,men,data,photos){
   const people=[...women,...men], holder=el('div',{className:'mt-ranking'});
   const render=id=>{
@@ -201,7 +202,7 @@ function rankings(ctx,women,men,data,photos){
       holder.append(el('div',{className:'mt-rank-row'},
         el('div',{className:'mt-rank-head'},el('span',{className:'mt-rank-no'},String(i+1)),
           personButton(ctx,item.p,photos),el('strong',{className:'mt-rank-score'},`${item.result.score}점`)),
-        reasons(item.result),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[item]),'mt-small')));
+        reasons(item.result),shareButtons(ctx,[item.p]),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[item]),'mt-small')));
     });
   };
   if(!people.some(p=>p.id===options.person)) options.person='';
@@ -230,7 +231,7 @@ function recommend(ctx){
         `여성 ${women.length}명과 남성 ${men.length}명의 ${women.length*men.length}개 조합 중 점수 합계가 가장 높은 짝이에요. 답변이 없는 항목은 50점으로 계산해요.`));
     const photos=photosOf(ctx.state);
     // 여성 쪽에만 '다른 상대 추천'을 붙여요. 남성 쪽도 같은 alternativeCard로 붙일 수 있어요.
-    const ui={personButton,reasons,photos,heart:()=>icon('heart'),confirmPair:entry=>confirmSuggestions(ctx,[entry]),finalize:(s,w,m)=>setPair(s,w.id,m.id)};
+    const ui={personButton,reasons,photos,share:p=>shareProfile(ctx,p),heart:()=>icon('heart'),confirmPair:entry=>confirmSuggestions(ctx,[entry]),finalize:(s,w,m)=>setPair(s,w.id,m.id)};
     const items=[], search=searchBar(items);
     panel.append(search.node);
     for(const entry of entries){
@@ -238,7 +239,7 @@ function recommend(ctx){
       const card=entry.w.gender==='여' ? alternativeCard(ctx,{focus:entry.w,initial:entry.m,ranking:partnerRanking(ctx.state,entry.w,men,options.weights,eligiblePair),ui}) :
         el('article',{className:'mt-suggestion'},el('div',{className:'mt-suggest-head'},
         personButton(ctx,w,photos),el('span',{className:'mt-link'},icon('heart')),personButton(ctx,m,photos),el('b',{className:'mt-score'},result.score,el('small',{},'점'))),
-        reasons(result),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[entry]),'mt-small'));
+        reasons(result),shareButtons(ctx,[w,m]),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[entry]),'mt-small'));
       panel.append(card);items.push([card,[w,m]]);
     }
     search.apply();
@@ -338,6 +339,51 @@ export async function resultPng(rows,photos,title){
     g.fillStyle='#eee5ea';g.fillRect(36,y+rowHeight-11,width-72,1);
   }
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('이미지를 만들 수 없어요.')),'image/png'));
+}
+// 상대에게 미리 보여 줄 소개 이미지. 운영용 정보(기수·지원일)는 넣지 않고, 전화번호는 버튼으로 넣거나 빼요.
+export async function profilePng(p,photo,withPhone){
+  const width=1080,height=980,canvas=el('canvas',{width,height}),g=canvas.getContext('2d');
+  if(!g) throw new Error('이미지 저장을 지원하지 않아요.');
+  const f=(size,bold=false)=>{g.font=`${bold?'bold ':''}${size}px "Malgun Gothic", "Apple SD Gothic Neo", sans-serif`;};
+  const box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r);};
+  g.fillStyle='#fff';g.fillRect(0,0,width,height);g.fillStyle='#d6336c';g.fillRect(0,0,width,10);
+  const img=await loadImage(photo);
+  g.save();box(60,60,260,260,36);g.clip();
+  if(img){const side=Math.min(img.naturalWidth,img.naturalHeight);g.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,60,60,260,260);}
+  else{g.fillStyle='#f7e5ec';g.fillRect(60,60,260,260);g.fillStyle='#9b4566';f(110,true);g.textAlign='center';g.fillText(Array.from(p.name)[0]||'·',190,228);g.textAlign='left';}
+  g.restore();
+  g.fillStyle='#241c21';f(66,true);g.fillText(fitText(g,p.name,680),360,140);
+  g.fillStyle='#61575e';f(40);g.fillText(fitText(g,[p.gender&&p.gender+'성',displayAge(p)].filter(Boolean).join(' · '),680),360,210);
+  if(withPhone && p.phone){f(40);g.fillText(fitText(g,p.phone,680),360,275);}
+  const facts=[['거주 지역',p.region],['직업',p.job],['키',p.height&&p.height+'cm'],['체중',p.weight&&p.weight+'kg'],['MBTI',p.mbti],['혼인 상태',p.marital]];
+  g.strokeStyle='#e6dce1';g.lineWidth=3;box(60,380,960,520,40);g.stroke();
+  facts.forEach(([label,value],i)=>{
+    const x=110+(i%2)*450,y=470+Math.floor(i/2)*150;
+    g.fillStyle='#8a7f85';f(32);g.fillText(label,x,y);
+    g.fillStyle='#241c21';f(44,true);g.fillText(fitText(g,value||'미입력',400),x,y+60);
+  });
+  g.fillStyle='#d6336c';f(28,true);g.textAlign='right';g.fillText('썸트립',1020,950);
+  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('이미지를 만들 수 없어요.')),'image/png'));
+}
+function shareProfile(ctx,p){
+  const photo=photosOf(ctx.state).get(p.id), preview=el('img',{className:'mt-share-img',alt:p.name+' 소개 이미지'});
+  const name=`썸트립_소개_${p.name}.png`.replace(/[\\/:*?"<>|]/g,'');
+  let blob=null, showPhone=false; // 열 때마다 전화번호는 가린 상태로 시작해요.
+  const toggle=btn('',()=>{showPhone=!showPhone;draw();},'mt-small');
+  if(!p.phone){toggle.disabled=true;}
+  async function draw(){
+    toggle.textContent=!p.phone?'전화번호 없음':showPhone?'전화번호 가리기':'전화번호 보이기';
+    blob=await profilePng(p,photo,showPhone);
+    URL.revokeObjectURL(preview.src);preview.src=URL.createObjectURL(blob);
+  }
+  const save=btn('이미지 저장',async()=>{try{await download(blob,name);ctx.toast('소개 이미지를 저장했어요.');}catch(e){ctx.toast(e.message||'저장하지 못했어요.');}},'primary');
+  const actions=el('div',{className:'mt-actions'},toggle,save);
+  const file=()=>new File([blob],name,{type:'image/png'});
+  // 휴대폰에서는 카카오톡 등으로 바로 보낼 수 있게 공유 버튼을 보여 줘요.
+  if(navigator.canShare?.({files:[new File([''],'x.png',{type:'image/png'})]}))
+    actions.append(btn('공유',()=>navigator.share({files:[file()]}).catch(()=>{}),'mt-small'));
+  ctx.modal(p.name+'님 소개 이미지',el('div',{className:'mt-stack'},preview,actions,el('p',{className:'mt-hint'},'기수와 지원일은 넣지 않아요. 전화번호는 처음에 가려져 있어요.')));
+  draw().catch(e=>ctx.toast(e.message));
 }
 export function renderMatching(ctx,tab){
   const view={matching,recommend,rates,results}[tab];if(!view)return;

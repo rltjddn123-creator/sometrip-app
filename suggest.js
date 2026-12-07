@@ -68,7 +68,7 @@ export function resetAlternatives() { cursors.clear(); }
 
 /**
  * 추천 짝 카드. focus 쪽은 그대로 두고 상대만 순위대로 바꿔 보여 줘요.
- * ui: {personButton, reasons, photos, confirmPair, finalize}
+ * ui: {personButton, reasons, photos, share, confirmPair, finalize}
  */
 export function alternativeCard(ctx, {focus, initial, ranking, ui}) {
   const card = el('article', {className: 'mt-suggestion'});
@@ -143,6 +143,7 @@ export function alternativeCard(ctx, {focus, initial, ranking, ui}) {
       el('div', {className: 'mt-suggest-head'}, ui.personButton(ctx, pair[0], ui.photos), el('span', {className: 'mt-link'}, ui.heart()),
         ui.personButton(ctx, pair[1], ui.photos), el('b', {className: 'mt-score'}, item.result.score, el('small', {}, '점'))),
       tools, ui.reasons(item.result), flow(item),
+      el('div', {className: 'mt-actions'}, pair.map(p => btn(p.name + ' 소개 이미지', () => ui.share(p), 'mt-small'))),
       btn('이 짝으로 확정', () => ui.confirmPair({w: item.w, m: item.m, result: item.result}), 'mt-small'));
     if (!next) tools.append(el('span', {className: 'mt-hint'}, '마지막 후보예요.'));
   }

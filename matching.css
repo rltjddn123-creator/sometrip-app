@@ -83,3 +83,4 @@
 .mt-flow-on { color:var(--pink); font-weight:700 }
 
 .mt-search-bar{display:flex;flex-direction:column;gap:.4rem;margin:.25rem 0 .6rem}.mt-search{width:100%;max-width:30rem}
+.mt-share-img{display:block;width:100%;max-width:540px;margin:0 auto;border:1px solid var(--line);border-radius:12px}
