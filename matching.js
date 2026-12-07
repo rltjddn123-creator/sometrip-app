@@ -53,7 +53,7 @@ function avatar(person,photos){
     el('span',{className:'mt-avatar mt-initial','aria-hidden':'true'},Array.from(person.name)[0] || '·');
 }
 function personButton(ctx,p,photos,full=false){
-  const desc=[displayAge(p),p.region,full?p.job:''].filter(Boolean).join(' · ');
+  const desc=[displayAge(p),p.region||'지역 미입력',full?p.job:''].filter(Boolean).join(' · ');
   return el('button',{className:'mt-person',type:'button',onClick:()=>ctx.openPerson(p.id)},
     avatar(p,photos),el('span',{className:'mt-who'},el('strong',{},p.name),el('small',{},desc)));
 }
@@ -307,7 +307,7 @@ export async function resultPng(rows,photos,title){
       g.fillStyle='#f7e5ec';g.fillRect(x+1,y+8,64,64);g.fillStyle='#9b4566';f(25,true);g.textAlign='center';g.fillText(Array.from(p.name)[0]||'·',x+33,y+49);
     }
     g.restore();g.fillStyle='#241c21';f(23,true);g.fillText(fitText(g,p.name,380),x+78,y+28);
-    g.fillStyle='#564f53';f(16);g.fillText(fitText(g,[displayAge(p),p.region].filter(Boolean).join('  ·  '),380),x+78,y+52);
+    g.fillStyle='#564f53';f(16);g.fillText(fitText(g,[displayAge(p),p.region||'지역 미입력'].filter(Boolean).join('  ·  '),380),x+78,y+52);
     g.fillText(fitText(g,p.job||'직업 미입력',380),x+78,y+76);
   }
   for(let i=0;i<rows.length;i++){

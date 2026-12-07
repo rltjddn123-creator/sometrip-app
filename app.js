@@ -1,4 +1,5 @@
-import {el,btn,icon} from './ui.js';
+import {el,btn,icon,download} from './ui.js';
+import {backfillRegions} from './imports.js';
 import {vault} from './vault.js';
 import {sync} from './sync.js';
 import {brand,showAccess,renderSettings,versionModal} from './access.js';
@@ -119,6 +120,16 @@ async function enter(){
  if(token!==generation)return;
  state=opened;unlocked=true;undoStack=[];redoStack=[];closeAll();tab='all';lastActivity=Date.now();leftAt=document.hidden?(leftAt||Date.now()):0;armTimer();refresh();
  sync.run().catch(report);
+ offerRegionBackfill().catch(report);
+}
+// 예전 버전이 '사시는 곳은?'을 못 읽어 비어 있던 거주지를, 저장된 신청서 응답에서 다시 채워요.
+async function offerRegionBackfill(){
+ const found=backfillRegions(structuredClone(state));
+ if(!found.length)return;
+ const count=g=>found.filter(p=>p.gender===g).length;
+ if(!await confirm(`신청서 응답에서 비어 있던 거주지 ${found.length}명(여 ${count('여')} · 남 ${count('남')})을 찾았어요. 먼저 암호화 백업 파일을 저장한 뒤 반영할까요?`))return;
+ await download(await vault.exportBackup(),'썸트립-암호화백업-거주지반영전-'+new Date().toLocaleDateString('sv-SE')+'.zip');
+ await commit(s=>{backfillRegions(s);},`거주지 ${found.length}명을 반영했어요. 궁합 점수와 추천 순위도 새 거주지로 다시 계산돼요.`);
 }
 function lock(){
  unlocked=false;generation++;clearTimeout(idleTimer);closeAll();vault.lock();state=initialize();undoStack=[];redoStack=[];content=null;

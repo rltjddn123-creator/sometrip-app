@@ -8,7 +8,7 @@ const patterns = {
   gender: /성별|남녀구분/,
   birth: /생년월일|생년|생일|출생|생년월/,
   age: /나이|연령|몇살|몇세|년생/,
-  region: /거주지|거주지역|거주하|사는곳|사시는곳|사는지역|활동지역|거주중|^지역/,
+  region: /거주지|거주지역|거주하|사는곳|사시는(?:곳|지역|동네)|사는지역|사는동네|활동지역|거주중|^지역/,
   job: /직업|직종|직무|종사|하시는일|하는일/,
   height: /^(?:본인|나|당신)?(?:의)?키(?:$|는|가|를|\(|\[|와|·|\/|및|cm|입력|기재|를포함)|신장/,
   weight: /체중|몸무게/,
@@ -133,13 +133,21 @@ const identity = p => {
   const phone = normalizePhone(p.phone) || (/^\+?\d{8,15}$/.test(digits)?digits:'');
   return phone && compact(p.name)+'|'+phone;
 };
+// 저장된 신청서 응답에서 거주지를 다시 읽어요. 이미 채워진 거주지는 건드리지 않아요.
+export const regionFromAnswers = answers => Array.isArray(answers) ? mappedAnswers(answers).region : '';
+export function backfillRegions(state) {
+  const filled=[];
+  for (const p of state.people) if (!norm(p.region)) { const region=regionFromAnswers(p.answers); if (region) { p.region=region; filled.push(p); } }
+  return filled;
+}
+
 export function mergeResponses(state,people,event) {
   const matched = new Map(state.people.map(p=>[identity(p),p]).filter(([key])=>key));
   let added=0, updated=0;
   for (const response of people) {
     const key=identity(response), current=key && matched.get(key);
     if (current) {
-      Object.assign(current,response);
+      Object.assign(current,response,{region:response.region||current.region||''});
       updated++;
     } else {
       const p={...response,id:crypto.randomUUID(),event,status:'미정',black:false,blackReason:'',groupIds:[],memo:''};
