@@ -36,3 +36,10 @@ advanceProposal(state, w, men[3], 'manYes');
 advanceProposal(state, w, men[3], 'womanYes');
 assert.equal(proposalFor(state, w, men[3]).stage, 'accepted');
 console.log('ok: 다른 상대 추천 순위·제외 조건·의사 확인 순서');
+
+// 참가자 검색: 이름·지역·종교(원래 답변과 정리된 값) 모두로 찾고, 이상형 종교로는 찾지 않음
+const {matchesSearch} = await import('./match-engine.js');
+const seeker = {name: '가영', region: '서울 강남', job: '교사', answers: [{question: '종교가 있으신가요?', answer: '교회 다녀요'}, {question: '선호하는 상대 종교', answer: '불교'}]};
+for (const q of ['가영', '강남', '교회', '기독교', ' 서울 ', '']) assert.ok(matchesSearch(seeker, q), q + ' 검색 실패');
+assert.ok(!matchesSearch(seeker, '불교'), '이상형 종교로 검색됨');
+console.log('ok: 이름·지역·종교 검색');

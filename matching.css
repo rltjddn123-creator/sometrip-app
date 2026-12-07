@@ -81,3 +81,5 @@
 .mt-alt button:disabled { opacity:.45; cursor:default }
 .mt-flow { border-top:1px dashed var(--line); padding-top:.5rem }
 .mt-flow-on { color:var(--pink); font-weight:700 }
+
+.mt-search-bar{display:flex;flex-direction:column;gap:.4rem;margin:.25rem 0 .6rem}.mt-search{width:100%;max-width:30rem}

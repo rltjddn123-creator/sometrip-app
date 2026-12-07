@@ -1,9 +1,9 @@
 import {el, btn, field, select, displayAge, icon, uid, download} from './ui.js';
-import {criteria, defaultWeights, profile, evaluate, optimalPairs} from './match-engine.js';
+import {criteria, defaultWeights, profile, evaluate, optimalPairs, matchesSearch} from './match-engine.js';
 import {learnWeights, MIN_PAIRS} from './learn.js';
 import {partnerRanking, alternativeCard} from './suggest.js';
 
-const freshOptions = () => ({event:'유료', group:'', candidates:false, unpaired:true, person:'', resultGroup:'', weights:{...defaultWeights}});
+const freshOptions = () => ({query:'', event:'유료', group:'', candidates:false, unpaired:true, person:'', resultGroup:'', weights:{...defaultWeights}});
 let options = freshOptions();
 export function resetMatchingSession(){options = freshOptions();}
 const byName = (a,b) => a.name.localeCompare(b.name,'ko') || a.id.localeCompare(b.id);
@@ -96,16 +96,33 @@ function manualPair(ctx){
       await ctx.commit(s=>setPair(s,w.value,m.value),'짝을 확정했어요.');ctx.close();
     },'primary')));
 }
+// 검색창: 화면을 다시 그리지 않고, 찾는 사람이 없는 줄만 숨겨요. items = [[줄, [참가자...]], ...]
+function searchBar(items){
+  const note=el('p',{className:'mt-hint',hidden:true},'검색 결과가 없어요.');
+  const apply=()=>{
+    let shown=0;
+    for(const [node,people] of items){node.hidden=!people.some(p=>matchesSearch(p,options.query));if(!node.hidden)shown++;}
+    note.hidden=!items.length || shown>0;
+  };
+  const input=el('input',{type:'search',className:'mt-search',placeholder:'이름, 지역, 종교 검색','aria-label':'참가자 검색',value:options.query,onInput:e=>{options.query=e.target.value;apply();}});
+  return {node:el('div',{className:'mt-search-bar'},input,note),apply};
+}
 function matching(ctx){
   const rows=matchedRows(ctx.state), photos=photosOf(ctx.state);
   const tools=el('div',{className:'mt-actions'},action('짝 정하기',()=>manualPair(ctx),'primary','heart'));
   if(rows.length) tools.append(action('매칭 짝 복사',()=>copyText(ctx,'매칭 짝',rows.map(({woman,man})=>`${woman.name} – ${man.name}`).join('\n'))));
   const panel=el('section',{className:'card mt-panel'},header('확정한 짝',`${rows.length}쌍`,tools));
   if(!rows.length) panel.append(empty('아직 확정한 짝이 없어요','여성과 남성을 직접 선택하거나 궁합 추천에서 짝을 확정하세요.'));
-  for(const {woman,man} of rows) panel.append(el('div',{className:'mt-pair-row'},
+  const items=[], search=searchBar(items);
+  if(rows.length) panel.append(search.node);
+  for(const {woman,man} of rows){
+    const row=el('div',{className:'mt-pair-row'},
     personButton(ctx,woman,photos),el('span',{className:'mt-link'},icon('heart')),personButton(ctx,man,photos),
     btn('짝 해제',async()=>{if(await ctx.confirm(`${woman.name}님과 ${man.name}님의 짝을 해제할까요?`))
-      await ctx.commit(s=>{s.pairs=s.pairs.filter(p=>p.womanId!==woman.id || p.manId!==man.id);},'짝을 해제했어요.');},'mt-small')));
+      await ctx.commit(s=>{s.pairs=s.pairs.filter(p=>p.womanId!==woman.id || p.manId!==man.id);},'짝을 해제했어요.');},'mt-small'));
+    panel.append(row);items.push([row,[woman,man]]);
+  }
+  search.apply();
   return panel;
 }
 function pool(state){
@@ -214,16 +231,17 @@ function recommend(ctx){
     const photos=photosOf(ctx.state);
     // 여성 쪽에만 '다른 상대 추천'을 붙여요. 남성 쪽도 같은 alternativeCard로 붙일 수 있어요.
     const ui={personButton,reasons,photos,heart:()=>icon('heart'),confirmPair:entry=>confirmSuggestions(ctx,[entry]),finalize:(s,w,m)=>setPair(s,w.id,m.id)};
+    const items=[], search=searchBar(items);
+    panel.append(search.node);
     for(const entry of entries){
-      if(entry.w.gender==='여'){
-        panel.append(alternativeCard(ctx,{focus:entry.w,initial:entry.m,ranking:partnerRanking(ctx.state,entry.w,men,options.weights,eligiblePair),ui}));
-        continue;
-      }
       const {w,m,result}=entry;
-      panel.append(el('article',{className:'mt-suggestion'},el('div',{className:'mt-suggest-head'},
+      const card=entry.w.gender==='여' ? alternativeCard(ctx,{focus:entry.w,initial:entry.m,ranking:partnerRanking(ctx.state,entry.w,men,options.weights,eligiblePair),ui}) :
+        el('article',{className:'mt-suggestion'},el('div',{className:'mt-suggest-head'},
         personButton(ctx,w,photos),el('span',{className:'mt-link'},icon('heart')),personButton(ctx,m,photos),el('b',{className:'mt-score'},result.score,el('small',{},'점'))),
-        reasons(result),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[entry]),'mt-small')));
+        reasons(result),btn('이 짝으로 확정',()=>confirmSuggestions(ctx,[entry]),'mt-small'));
+      panel.append(card);items.push([card,[w,m]]);
     }
+    search.apply();
     results.append(panel,rankings(ctx,women,men,data,photos));
   };
   container.append(filterPanel(ctx,()=>renderMatching(ctx,'recommend'),run),results);run();
@@ -273,7 +291,11 @@ function results(ctx){
       finally{b.disabled=false;}
     },'primary','down')));
   const panel=el('section',{className:'card mt-panel'},header('여성 · 남성 매칭 결과',`${rows.length}쌍`));
-  if(rows.length) panel.append(table(['여성 참가자','남성 참가자'],rows.map(({woman,man})=>[personButton(ctx,woman,photos,true), personButton(ctx,man,photos,true)])));
+  if(rows.length){
+    const grid=table(['여성 참가자','남성 참가자'],rows.map(({woman,man})=>[personButton(ctx,woman,photos,true), personButton(ctx,man,photos,true)]));
+    const search=searchBar([...grid.querySelectorAll('tbody tr')].map((tr,i)=>[tr,[rows[i].woman,rows[i].man]]));
+    panel.append(search.node,grid);search.apply();
+  }
   else panel.append(empty('표에 표시할 짝이 없어요','매칭에서 짝을 정하거나 다른 기수를 선택하세요.','table'));
   return el('div',{className:'mt-stack'},el('div',{className:'card mt-panel'},controls),panel);
 }

@@ -1,6 +1,7 @@
 import {el,btn,field,select,uid,displayAge,icon,download} from './ui.js';
 import {readResponses,mergeResponses,readPhotos,mergePhotos,normalizePhone,phoneParts,shrinkPhoto} from './imports.js';
 import {setPair} from './matching.js';
+import {matchesSearch} from './match-engine.js';
 
 const statuses=['미정','후보','보류','제외','철회'];
 const defaults=()=>({query:'',sort:'지원일',age:'',group:'',marital:false,status:'',expanded:false});
@@ -33,8 +34,7 @@ function ageNow(p) {
   return now.getFullYear()-p.birthYear-(born && 100*+born[1]+ +born[2]>md?1:0);
 }
 function visible(rows) {
-  const query=filters.query.trim().toLocaleLowerCase('ko');
-  return rows.filter(p=>(!query || [p.name,p.region,p.job].some(v=>String(v||'').toLocaleLowerCase('ko').includes(query))) &&
+  return rows.filter(p=>matchesSearch(p,filters.query) &&
     (!filters.age || Math.floor(ageNow(p)/10)===Number(filters.age)/10) &&
     (!filters.group || (filters.group==='none'?!p.groupIds.length:p.groupIds.includes(filters.group))) &&
     (!filters.marital || p.marital==='돌싱') && (!filters.status || p.status===filters.status))
@@ -142,7 +142,7 @@ export function renderPeople(ctx,tab) {
       tab==='black'?empty('shield','등록된 블랙리스트가 없어요','참가자 상세에서 사유와 함께 등록할 수 있어요.'):
       empty('users',tab==='free'?'무료 이벤트 신청자가 없어요':'아직 참가자가 없어요',tab==='free'?'무료 이벤트 엑셀을 불러오면 여기에 표시돼요.':'응답 엑셀을 가져오면 참가자 카드를 볼 수 있어요.'));
   }
-  const search=el('input',{type:'search',className:'p-search',placeholder:'이름, 지역, 직업 검색','aria-label':'참가자 검색',value:filters.query,onInput:e=>{filters.query=e.target.value;draw();}});
+  const search=el('input',{type:'search',className:'p-search',placeholder:'이름, 지역, 종교, 직업 검색','aria-label':'참가자 검색',value:filters.query,onInput:e=>{filters.query=e.target.value;draw();}});
   const refreshFilter=key=>e=>{filters[key]=e.target.value;draw();};
   const sort=select(['지원일','이름','나이'],filters.sort,refreshFilter('sort'));sort.setAttribute('aria-label','정렬');
   const more=el('details',{className:'p-filters',open:filters.expanded,onToggle:e=>{filters.expanded=e.target.open;}},el('summary',{},icon('gear'),'상세 필터'),

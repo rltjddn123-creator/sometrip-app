@@ -146,6 +146,13 @@ function heightRange(t) {
   m=t.match(/(?:키\s*(?:는|가)?\s*(1[4-9]\d|20\d)|(1[4-9]\d|20\d)\s*(?:cm|센티))/i);
   return m ? [+(m[1] || m[2])-3, +(m[1] || m[2])+3] : null;
 }
+// 참가자 검색: 이름·지역·직업과 본인 종교(정리된 값과 원래 답변)에서 찾아요. 이상형 질문의 종교는 빼요.
+export function matchesSearch(p, query) {
+  const q=clean(query).toLocaleLowerCase('ko');
+  if (!q) return true;
+  const faith=(p.answers || []).filter(a=>/종교|신앙/.test(a.question) && !idealCue.test(a.question)).map(a=>a.answer);
+  return [p.name,p.region,p.job,profile(p).religion,...faith].some(v=>clean(v).toLocaleLowerCase('ko').includes(q));
+}
 export function profile(p, year=new Date().getFullYear()) {
   const rows=(p.answers || []).map(row=>({q:clean(row.question), v:clean(row.answer)})).filter(row=>row.v);
   const ideals=[], actual=[];
