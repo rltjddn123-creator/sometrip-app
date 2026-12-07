@@ -263,11 +263,26 @@ function photoManager(ctx,id,onChange) {
       tools.append(btn(photo.kind==='증빙'?'프로필로 변경':'증빙으로 변경',()=>edit(s=>{const r=s.photos.find(x=>x.id===photo.id);if(r)r.kind=r.kind==='증빙'?'프로필':'증빙';})),
         btn('미분류로 보내기',()=>edit(s=>{const r=s.photos.find(x=>x.id===photo.id);if(r)r.personId=null;},'미분류로 옮겼습니다.')),
         btn('사진 삭제',async()=>{if(await ctx.confirm('이 사진을 삭제할까요?'))await edit(s=>{s.photos=s.photos.filter(x=>x.id!==photo.id);},'사진을 삭제했습니다.');},'danger'));
-      body.append(el('article',{className:'p-photo-item'},el('img',{src:photo.data,alt:photo.filename,loading:'lazy'}),el('div',{className:'stack'},
+      body.append(el('article',{className:'p-photo-item'},el('button',{type:'button',className:'p-photo-open','aria-label':'사진 크게 보기',onClick:()=>viewPhoto(ctx,photo,name)},el('img',{src:photo.data,alt:photo.filename,loading:'lazy'})),el('div',{className:'stack'},
         el('strong',{},photo.filename),el('div',{className:'p-tags'},tag(photo.kind),rep?.id===photo.id&&tag('대표','candidate')),tools,field('바꾸기',change))));
     }
   }
   draw();ctx.modal(title+' 사진 관리',body);
+}
+// 사진 크게 보기: 화면에 맞춘 크기(100%)에서 50%~500%까지 확대·축소해요.
+function viewPhoto(ctx,photo,title) {
+  let scale=1;
+  const img=el('img',{className:'p-zoom-img',src:photo.data,alt:photo.filename,onDblclick:()=>set(scale>1?1:2)});
+  const box=el('div',{className:'p-zoom'},img), level=el('span',{className:'p-zoom-level'},'100%');
+  const set=v=>{
+    scale=Math.min(5,Math.max(.5,Math.round(v*100)/100));
+    const fit=Math.min(box.clientWidth/img.naturalWidth,box.clientHeight/img.naturalHeight,1);
+    img.style.width=Math.round(img.naturalWidth*fit*scale)+'px';level.textContent=Math.round(scale*100)+'%';
+  };
+  box.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();set(scale*(e.deltaY<0?1.25:.8));}},{passive:false});
+  const bar=el('div',{className:'p-zoom-bar'},btn('－ 축소',()=>set(scale*.8)),level,btn('＋ 확대',()=>set(scale*1.25)),btn('화면에 맞추기',()=>set(1)));
+  ctx.modal(title,el('div',{className:'stack'},bar,box),{wide:true});
+  img.decode().then(()=>set(1)).catch(()=>{});
 }
 function renderUnassigned(ctx) {
   const photos=ctx.state.photos.filter(p=>!p.personId),people=[...ctx.state.people].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
