@@ -299,6 +299,8 @@ function renderUnassigned(ctx) {
   }
   ctx.root.append(grid);
 }
+// 상세 화면을 캡처해 상대에게 보낼 때 쓰려고, 가린 상태는 다른 참가자를 열어도 유지돼요.
+let phoneHidden=false;
 export function openPerson(ctx,id) {
   const p=pickPerson(ctx.state,id);if(!p)return;
   const summaryPhoto=el('div',{className:'p-detail-hero'});
@@ -307,7 +309,8 @@ export function openPerson(ctx,id) {
     const count=sortedPhotos(ctx.state,id).length;
     summaryPhoto.replaceChildren(portrait(ctx.state,person),el('div',{},el('h3',{},person.name),
       el('p',{className:'muted'},[person.gender&&person.gender+'성',displayAge(person)].filter(Boolean).join(' · ')),
-      normalizePhone(person.phone)?btn(normalizePhone(person.phone),()=>phoneDialog(ctx,person.phone),'p-phone-link'):null),
+      normalizePhone(person.phone)?el('div',{className:'p-phone-row'},phoneHidden?null:btn(normalizePhone(person.phone),()=>phoneDialog(ctx,person.phone),'p-phone-link'),
+        btn(phoneHidden?'번호 보이기':'번호 가리기',()=>{phoneHidden=!phoneHidden;hero();},'p-phone-toggle')):null),
       btn('사진 관리 ('+count+')',()=>photoManager(ctx,id,hero),'secondary'));
   }
   hero();
